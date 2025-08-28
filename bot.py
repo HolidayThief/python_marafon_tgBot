@@ -21,7 +21,7 @@ async def start(update, context):
         "date": "Date",
         "gpt": "Запитати GPT"
     })
-
+# GPT
 async def gpt(update, context):
     dialog.mode = "gpt"
     await send_photo(update, context, "gpt")
@@ -33,7 +33,7 @@ async def gptDialog(update, context):
     prompt = load_prompt("gpt")
     answer = await chatGPT.send_question(prompt, text)
     await send_text(update, context, answer,)
-
+# Date
 async def date(update, context):
     dialog.mode = "date"
     msg = load_message("date")
@@ -87,6 +87,80 @@ async def message_button(update, context):
         my_message = await send_text(update, context, "Зачекайте, будь ласка, я обробляю ваш запит...")
         answer = await chatGPT.send_question(prompt, user_chat_history)
         await my_message.edit_text(answer)
+# User Profile dialog
+async def profile(update, context):
+    dialog.mode = "profile"
+    msg = load_message("profile")
+    await send_photo(update, context, "profile")
+    await send_text(update, context, msg)
+    dialog.user.clear()
+    dialog.counter = 0
+    await send_text(update, context, "скільки вам років?")
+
+async def profileDialog(update, context):
+    text = update.message.text
+    dialog.counter += 1
+
+    if dialog.counter == 1:
+        dialog.user["age"] = text
+        await send_text(update, context, "Ким ви працюєте?")
+    if dialog.counter == 2:
+        dialog.user["occupation"] = text
+        await send_text(update, context, "яке ваше хобі?")
+        dialog.counter += 1
+    if dialog.counter == 3:
+        dialog.user["hobby"] = text
+        await send_text(update, context, "що вас дратує?")
+        dialog.counter += 1
+    if dialog.counter == 4:
+       dialog.user["anoys"] = text
+       await send_text(update, context, "мета?")
+       dialog.counter += 1
+    if dialog.counter == 5:
+        dialog.user["goals"] = text
+        prompt = load_prompt("profile")
+        user_info = dialog_user_info_to_str(dialog.user)
+        my_message = await send_text(update, context, "Дякую за інформацію! Зачекайте на профіль...")
+        answer = await chatGPT.send_question(prompt, user_info)
+        await my_message.edit_text(answer)
+
+# Opener
+async def opener(update, context):
+    dialog.mode = "opener"
+    msg = load_message("opener")
+    await send_photo(update, context, "opener")
+    await send_text(update, context, msg)
+    dialog.user.clear()
+    dialog.counter = 0
+    await send_text(update, context, "girl name?")
+
+async def opener_dialog(update, context):
+    text = update.message.text
+    dialog.counter += 1
+
+    if dialog.counter == 1:
+        dialog.user["name"] = text
+        await send_text(update, context, "Скільки років партнеру?")
+    if dialog.counter == 2:
+        dialog.user["age"] = text
+        await send_text(update, context, "Оцініть зовнішність партнера від 1 до 10")
+        dialog.counter += 1
+    if dialog.counter == 3:
+        dialog.user["handsome"] = text
+        await send_text(update, context, "Ким працює партнер?")
+        dialog.counter += 1
+    if dialog.counter == 4:
+       dialog.user["occupation"] = text
+       await send_text(update, context, "Яка мета знайомства?")
+       dialog.counter += 1
+    if dialog.counter == 5:
+        dialog.user["goals"] = text
+        prompt = load_prompt("opener")
+        user_info = dialog_user_info_to_str(dialog.user)
+        my_message = await send_text(update, context, "Дякую за інформацію! Зачекайте на меседж...")
+        answer = await chatGPT.send_question(prompt, user_info)
+        await my_message.edit_text(answer)
+
 
 async def hello(update, context):
     if dialog.mode == "gpt":
@@ -95,10 +169,16 @@ async def hello(update, context):
         await dateDialog(update, context)
     elif dialog.mode == "message":
         await message(update, context)
+    elif dialog.mode == "profile":
+        await profileDialog(update, context)
+    elif dialog.mode == "opener":
+        await opener_dialog(update, context)
 
 dialog = Dialog()
 dialog.mode = None
 dialog.list = []
+dialog.user = {}
+dialog.counter = 0
 
 chatGPT = ChatGptService(token=openai_api_key)
 app = ApplicationBuilder().token(TOKEN).build()
@@ -107,6 +187,8 @@ app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("gpt", gpt))
 app.add_handler(CommandHandler("date", date))
 app.add_handler(CommandHandler("message", message))
+app.add_handler(CommandHandler("profile", profile))
+app.add_handler(CommandHandler("opener", opener))
 
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, hello))
 app.add_handler(CallbackQueryHandler(dateButton, pattern="^date_.*"))
